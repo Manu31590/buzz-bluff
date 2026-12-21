@@ -1,0 +1,6 @@
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TN=["","🔴","🔵","🟢"],SN=["Klaxon","Sirène","Boing","Bip"],RN=["","Buzz Éclair","L’Indice qui descend","Le Compte à rebours"];
+function conn(onopen,onmsg){let ws;function c(){ws=new WebSocket((location.protocol=="https:"?"wss://":"ws://")+location.host+"/ws");ws.onopen=()=>onopen(s);ws.onmessage=e=>{try{onmsg(JSON.parse(e.data))}catch(x){}};ws.onclose=()=>setTimeout(c,1500)}
+function s(m){if(ws&&ws.readyState==1)ws.send(JSON.stringify(m))}c();setInterval(()=>s({t:"ping"}),25000);return s}
+function board(sc){let h=sc.slice().sort((a,b)=>b.s-a.s).map(x=>`<div class="row${x.on?"":" off"}"><span>${TN[x.t]} ${esc(x.n)}</span><b>${x.s}</b></div>`).join("");const T=[1,2,3].filter(i=>sc.some(x=>x.t==i)).map(i=>TN[i]+" équipe : <b>"+sc.filter(x=>x.t==i).reduce((a,x)=>a+x.s,0)+"</b>");return h+(T.length?"<p>"+T.join(" &nbsp; ")+"</p>":"")}
+function body(s){let h=`<div><span class="tag">${RN[s.rd]}, question ${s.n} sur ${s.N}</span><span class="tag">${esc(s.th)}</span></div><div class="big">${esc(s.q)}</div>`;(s.cl||[]).forEach(c=>h+=`<div class="clue">💡 ${esc(c)}</div>`);return h}

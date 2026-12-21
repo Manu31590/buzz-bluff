@@ -1,0 +1,31 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Buzz &amp; Bluff – écran principal</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="style.css"></head>
+<body><div id="app" class="w">Connexion au serveur… (le premier chargement peut durer une minute)</div>
+<script src="common.js"></script>
+<script>
+let ac=null,lastSid=0,lastBz=0,code=sessionStorage.getItem("c")||"",S=null;
+const send=conn(s=>s({t:"host",c:code}),m=>{
+ if(m.t=="room"){code=m.c;sessionStorage.setItem("c",code)}
+ if(m.t=="state"){S=m.s;if(S.sid!=lastSid){lastSid=S.sid;say(S.say)}if(S.bz!=lastBz){lastBz=S.bz;snd(S.bk)}render()}});
+let vname="",lastTxt="";try{vname=localStorage.getItem("vx")||""}catch(e){}
+function voices(){try{return speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith("fr"))}catch(e){return[]}}
+try{speechSynthesis.onvoiceschanged=()=>{if(S)render()}}catch(e){}
+function say(t){if(!t)return;lastTxt=t;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="fr-FR";u.rate=.95;const v=voices().find(x=>x.name==vname);if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function setV(n){vname=n;try{localStorage.setItem("vx",n)}catch(e){}}
+function test(){ac=ac||new AudioContext();snd(0);setTimeout(()=>say("Bonsoir ! Le son fonctionne. Que le meilleur gagne."),700)}
+function snd(k){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime,c=[["square",[330,280],.5],["sine",[600,1000],.6],["sine",[200,500],.4],["triangle",[880,880],.2]][k|0];o.connect(g);g.connect(ac.destination);o.type=c[0];o.frequency.setValueAtTime(c[1][0],t);o.frequency.linearRampToValueAtTime(c[1][1],t+c[2]);g.gain.setValueAtTime(.3,t);g.gain.linearRampToValueAtTime(0,t+c[2]);o.start();o.stop(t+c[2])}catch(e){}}
+function go(){ac=ac||new AudioContext();send({t:"start"})}
+function render(){const s=S,A=document.getElementById("app"),virt=s.sc.filter(x=>x.p[0]=="v");let h="";
+if(s.ph=="lobby"){const u=location.origin+"/play.html?c="+s.c;
+ h=`<div class="big">🎉 Buzz &amp; Bluff</div><p>Scanne le QR code avec ton téléphone pour jouer</p><img class="qr" src="/qr.png?text=${encodeURIComponent(u)}" alt="QR code pour rejoindre la partie"><p class="mut">ou va sur ${esc(location.host)}/play.html avec le code</p><div class="code">${esc(s.c)}</div>`+board(s.sc)+`<p><select onchange="setV(this.value)" aria-label="Voix de l’animateur">${voices().map(v=>`<option ${v.name==vname?"selected":""}>${esc(v.name)}</option>`).join("")||"<option>Voix par défaut</option>"}</select> <button class="g" onclick="test()">🔊 Tester le son</button></p><button onclick="go()">▶ Lancer la partie</button><button class="g" onclick="send({t:'virt'})">Ajouter 3 joueurs test</button>`}
+else if(s.ph=="spin")h=`<div class="big">🎡</div><div class="big">${esc(s.th)}</div>`;
+else if(s.ph=="end")h=`<div class="big">🏆 Fin de partie</div>`+board(s.sc)+`<button onclick="go()">Rejouer</button>`;
+else{h=body(s);
+ if(s.ph=="q")h+=`<div class="big gold">⏱ ${s.t} s, ${s.pts} points</div><p>${esc(s.msg)}</p>`+virt.filter(x=>!s.bl.includes(x.p)).map(x=>`<button class="g" onclick="send({t:'vbuzz',id:'${x.p}'})">Buzz ${esc(x.n)}</button>`).join("")+`<button class="g" onclick="say(lastTxt)">🔁 Répéter la question</button>`;
+ if(s.ph=="ans")h+=`<div class="big">🎤 ${esc(s.who)} répond… ${s.t} s</div>`;
+ if(s.ph=="vote")h+=`<div class="big">🗳️ Les joueurs votent (${s.t} s)</div><p>${esc(s.who)} a dit : « ${esc(s.heard)||"…"} »<br>Réponse attendue : <b>${esc(s.key)}</b></p>`;
+ if(s.ph=="res")h+=`<div class="big">${esc(s.msg)}</div><p>Réponse : <b>${esc(s.key)}</b></p>`;
+ if(s.ph=="ans"||s.ph=="vote")h+=`<button class="g" onclick="send({t:'ovr',ok:1})">✔ Bonne réponse</button><button class="g" onclick="send({t:'ovr',ok:0})">✘ Mauvaise réponse</button>`;
+ h+=board(s.sc)}
+A.innerHTML=h}
+</script></body></html>
