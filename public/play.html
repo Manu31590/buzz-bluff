@@ -6,35 +6,47 @@
 const U=new URLSearchParams(location.search),A=document.getElementById("app");
 let me=null;try{me=JSON.parse(localStorage.getItem("me")||"null")}catch(e){}
 const uc=(U.get("c")||"").toUpperCase();if(uc&&(!me||me.c!=uc))me={c:uc};
-let st=null,err="",voted=0,rec=null,txt="",sent=0;
+let lastWz=0,st=null,err="",voted=0,rec=null,txt="",sent=0,prec=null,pbase="",pcur="",pi=null;
 const save=()=>{try{localStorage.setItem("me",JSON.stringify(me))}catch(e){}};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const send=conn(s=>{if(me&&me.n)s({t:"join",...me});render()},m=>{
- if(m.t=="joined"){me.id=m.id;save();err=""}
- if(m.t=="state"){voted=m.s.ph=="vote"?voted:0;st=m.s}
+ if(m.t=="joined"){me.id=m.id;me.k=m.k;save();err=""}
+ if(m.t=="state"){voted=m.s.ph=="vote"?voted:0;if(m.s.wz!=lastWz){lastWz=m.s.wz;if(m.s.win&&m.s.ph=="res"){rain(m.s.win);if(me&&m.s.win.n==me.n)try{navigator.vibrate([100,60,100,60,200])}catch(e){}}}st=m.s}
  if(m.t=="err"){err=m.m;if(me)me.n=""}
  render()});
 function join(){const g=i=>document.getElementById(i).value;me={c:g("cd").trim().toUpperCase(),n:g("nm").trim()||"Joueur",tm:+g("tm"),k:+g("sk"),id:me&&me.id};save();st=null;err="";
  try{navigator.mediaDevices.getUserMedia({audio:true}).then(x=>x.getTracks().forEach(t=>t.stop())).catch(()=>{})}catch(e){}
  send({t:"join",...me});render()}
 function pb(){sent=0;txt="";send({t:"buzz"});try{navigator.vibrate(80)}catch(e){}
- const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return;
- rec=new R();rec.lang="fr-FR";rec.interimResults=true;
+ if(!SR)return;rec=new SR();rec.lang="fr-FR";rec.interimResults=true;
  rec.onresult=e=>{txt=[...e.results].map(r=>r[0].transcript).join(" ");const l=document.getElementById("lv");if(l)l.textContent=txt;if(e.results[e.results.length-1].isFinal)sh()};
  rec.onerror=sh;rec.onend=sh;try{rec.start()}catch(e){sh()}}
 function sh(){if(sent)return;sent=1;try{rec&&rec.stop()}catch(e){}send({t:"heard",txt})}
+function pstart(){if(prec||!SR)return;pbase="";pcur="";prec=new SR();prec.lang="fr-FR";prec.continuous=true;prec.interimResults=true;
+ prec.onresult=e=>{pcur=[...e.results].map(r=>r[0].transcript).join(" ");const l=document.getElementById("lv");if(l)l.textContent=(pbase+" "+pcur).trim()};
+ prec.onend=()=>{pbase=(pbase+" "+pcur).trim();pcur="";if(prec&&st&&st.ph=="perf"&&st.lock==me.id){try{prec.start()}catch(e){}}};
+ try{prec.start()}catch(e){}
+ pi=setInterval(()=>send({t:"heard",txt:(pbase+" "+pcur).trim()}),2000)}
+function pstop(fin){clearInterval(pi);pi=null;const t=(pbase+" "+pcur).trim();if(prec){const r=prec;prec=null;try{r.stop()}catch(e){}}if(fin)send({t:"heard",txt:t,fin:1})}
 function pv(v){voted=1;send({t:"vote",v});render()}
 function leave(){me=null;try{localStorage.removeItem("me")}catch(e){}st=null;render()}
 function render(){
+ if(prec&&st&&!(st.ph=="perf"&&st.lock==(me&&me.id))){clearInterval(pi);pi=null;const r=prec;prec=null;try{r.stop()}catch(e){}}
  if(!me||!me.n){A.innerHTML=`<div class="big">📱 Je joue</div>${err?`<p class="gold">${esc(err)}</p>`:""}<input id="cd" placeholder="Code de la partie" maxlength="4" value="${esc(me&&me.c||"")}" autocapitalize="characters"><br><input id="nm" placeholder="Ton prénom" maxlength="16"><br><select id="tm" aria-label="Équipe"><option value="0">Sans équipe</option><option value="1">🔴 Rouges</option><option value="2">🔵 Bleus</option><option value="3">🟢 Verts</option></select><br><select id="sk" aria-label="Son du buzzer">${SN.map((x,i)=>`<option value="${i}">Son : ${x}</option>`).join("")}</select><br><button onclick="join()">Rejoindre la partie</button><p class="mut">Autorise le micro quand le téléphone le demande.</p>`;return}
  if(!st){A.innerHTML=`<div class="big">Connexion à la partie…</div>`;return}
- const s=st,mine=(s.sc.find(x=>x.p==me.id)||{s:0}).s,L=s.lock==me.id;let h=`<p class="mut">${esc(me.n)} : ${mine} points</p>`;
- if(s.ph=="lobby")h+=`<div class="big">C’est bon, tu es dans la partie !</div><p class="mut">On attend le lancement sur l’écran principal.</p>`;
- else if(s.ph=="spin")h+=`<div class="big">🎡 ${esc(s.th)}</div>`;
+ const s=st,mine=(s.sc.find(x=>x.p==me.id)||{s:0}).s,L=s.lock==me.id,done=s.bl.includes(me.id);let h=`<p class="mut">${esc(me.n)} : ${mine} points</p>`;
+ if(s.ph=="lobby")h+=`<div class="big">C’est bon, tu es dans la partie !</div><p class="mut">Ton son : <b>${SN[me.k|0]}</b> <button class="g sm" onclick="beep(me.k)">🔊 Écouter</button></p><p class="mut">On attend le lancement sur l’écran principal.</p>`;
+ else if(s.ph=="spin")h+=`<div class="big">🎡 ${esc(s.th)}</div><div class="tag">${RN[s.rd]}</div>`;
  else if(s.ph=="end")h+=`<div class="big">🏆 Fin de partie</div>`+board(s.sc)+`<button class="g" onclick="leave()">Quitter</button>`;
+ else if(s.rd==5){h+=head(s)+`<div class="big">${esc(s.q)}</div>`;
+  if(s.ph=="bid")h+=`<div class="big gold">${s.bidder?"Mise : "+s.bid+" ("+esc(s.bidder)+")":"Qui ose miser "+(s.bid+1)+" ou plus ?"}</div><div>⏱ ${s.t} s</div>`+(s.bidder&&s.bidder==me.n?`<p class="mut">Tu as la mise la plus haute.</p>`:`<button class="bidbtn" onclick="send({t:'bid',d:1})">+1</button><button class="bidbtn" onclick="send({t:'bid',d:3})">+3</button>`);
+  if(s.ph=="perf"){if(L){pstart();h+=`<div class="big">🎤 Cite ${s.bid} éléments !</div><div class="big gold">⏱ ${s.t} s</div><p id="lv" class="mut"></p><button onclick="pstart()">🎤 Activer le micro</button><button onclick="pstop(1)">J’ai fini</button>`}else h+=`<div class="big">${esc(s.who)} doit en citer ${s.bid} !</div><div class="big gold">⏱ ${s.t} s</div>`}
+  if(s.ph=="vote")h+=L?`<div class="big">🗳️ Les autres votent…</div>`:`<p>${esc(s.who)} devait en citer ${s.bid}.<br><b>${esc(s.key)}</b><br>Il a dit : « ${esc(s.heard)||"…"} »</p>`+(voted?`<p>Vote envoyé ✔</p>`:`<button onclick="pv(1)">✔ Pari tenu</button><button class="g" onclick="pv(0)">✘ Raté</button>`);
+  if(s.ph=="res")h+=`<div class="big">${esc(s.msg)||"Résultat"}</div>`+lines(s)}
  else{h+=body(s);
-  if(s.ph=="q")h+=`<button class="buzz" onclick="pb()" ${s.bl.includes(me.id)?"disabled":""}>BUZZ</button><div>${s.t} s, ${s.pts} points</div><p>${esc(s.msg)}</p>`;
+  if(s.ph=="q")h+=done?`<div class="big">✅ Réponse enregistrée</div><p class="mut">Les réponses sont notées à la fin du temps. Tu peux encore suivre les indices !</p><div>⏱ ${s.t} s</div>`:`<button class="buzz" onclick="pb()">BUZZ</button><div>⏱ ${s.t} s${s.rd==2?", "+s.pts+" points":""}</div><p class="mut">Les réponses sont notées à la fin du temps.</p>`;
   if(s.ph=="ans")h+=L?`<div class="big">🎤 Parle maintenant !</div><p id="lv" class="mut"></p><button onclick="sh()">J’ai répondu</button>`:`<div class="big">${esc(s.who)} répond…</div>`;
-  if(s.ph=="vote")h+=L?`<div class="big">🗳️ Les autres votent…</div>`:`<p>${esc(s.who)} a dit : « ${esc(s.heard)||"…"} »<br>Réponse : <b>${esc(s.key)}</b></p>`+(voted?`<p>Vote envoyé ✔</p>`:`<button onclick="pv(1)">✔ C’est bon</button><button class="g" onclick="pv(0)">✘ C’est faux</button>`);
-  if(s.ph=="res")h+=`<div class="big">${esc(s.msg)}</div><p>Réponse : <b>${esc(s.key)}</b></p>`}
+  if(s.ph=="vote")h+=L?`<div class="big">🗳️ Les autres votent sur ta réponse…</div>`:`<p>${esc(s.who)} a dit : « ${esc(s.heard)||"…"} »<br>Bonne réponse : <b>${esc(s.key)}</b></p>`+(voted?`<p>Vote envoyé ✔</p>`:`<button onclick="pv(1)">✔ C’est bon</button><button class="g" onclick="pv(0)">✘ C’est faux</button>`);
+  if(s.ph=="res")h+=`<div class="big">${esc(s.msg)||"Résultats"}</div>`+lines(s)+`<p>Réponse : <b>${esc(s.key)}</b></p>`}
  A.innerHTML=h}
 </script></body></html>
