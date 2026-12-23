@@ -1,57 +1,30 @@
-# Buzz & Bluff : mode d'emploi
+# Buzz & Bluff
 
-Jeu de quiz festif : chaque téléphone devient un buzzer, on répond à voix haute.
-3 manches : Buzz Éclair, L'Indice qui descend, Le Compte à rebours.
+Jeu festif pour adultes : l'ordinateur branché sur la TV est l'écran principal, chaque téléphone est un buzzer et un micro (on répond à l'oral).
 
-## 1. Mettre le projet sur GitHub
+## Les 6 styles de jeu
+1. **Buzz Éclair** (culture générale) : +10 au plus rapide, puis 6, 4, 3, 2. Mauvaise réponse : −3.
+2. **Devine en 5 indices** : indices du plus dur au plus facile, 5 points à l'indice 1, 4 à l'indice 2… Catégories : personnage, lieu, animal, film, objet.
+3. **Le Compte à rebours** (logique) : +15 au plus rapide, puis 10, 7, 5, 3. Mauvaise réponse : −5.
+4. **Le Point Commun** : 3 mots, il faut trouver le lien.
+5. **Les Enchères** : on surenchérit (+1 / +3) sur le nombre d'éléments qu'on peut citer en 30 s. Celui qui a la plus haute mise doit les citer. S'il réussit il gagne la mise, sinon −5 pour lui et +3 pour chacun des autres.
+6. **Photo Zoomée** : un dessin très zoomé se dézoome peu à peu (5 points au début, puis 4, 3, 2, 1).
 
-1. Crée un compte sur https://github.com (gratuit) si tu n'en as pas.
-2. Crée un nouveau dépôt (« New repository »), nomme-le `buzz-bluff`.
-3. Sur la page du dépôt vide, choisis « uploading an existing file ».
-4. Dézippe ce dossier sur ton ordinateur, puis glisse-y TOUT son contenu
-   (fichiers `server.js`, `package.json`, `questions.js`, `render.yaml`, `README.md` et le dossier `public`).
-5. Valide avec « Commit changes ».
+## Règle commune
+Les réponses sont notées **à la fin du temps imparti** : tout le monde joue jusqu'au bout, personne ne sait si les autres ont juste. À la fin du chrono, la bonne réponse est dévoilée, les réponses non reconnues sont soumises au vote des autres joueurs (l'écran principal peut trancher avec ✔/✘).
 
-## 2. Le mettre en ligne sur Render (offre gratuite)
+## Avant la partie
+Sur l'écran principal, on choisit **20, 30 ou 40 questions** (répartition automatique entre les styles), puis on peut ajuster le nombre de questions de chaque style (boutons − / +).
 
-1. Crée un compte sur https://render.com (tu peux te connecter avec GitHub).
-2. Crée un nouveau « Web Service » et choisis ton dépôt `buzz-bluff`.
-3. Réglages : Language = Node, Build Command = `npm install`,
-   Start Command = `npm start`, Instance Type = Free.
-4. Lance le déploiement. Au bout de quelques minutes, Render te donne une adresse
-   du type `https://buzz-bluff-xxxx.onrender.com`.
+## Fin de chaque manche
+Le gagnant de la manche (le plus gros gain) déclenche une fanfare, son propre son de buzz joué 3 fois et une pluie d'étoiles multicolores avec son score, sur la TV et sur les téléphones. Le tirage est **sans doublon** : une question déjà posée dans la salle ne revient pas tant qu'il en reste d'autres dans la banque du style. Les sujets déjà vus sont évités autant que possible.
 
-## 3. Le jour de la soirée
+## Joueurs
+10 maximum. Le serveur Render gratuit s'endort après 15 min d'inactivité : ouvrir l'adresse ~3 min avant les invités.
 
-1. Environ 3 minutes avant l'arrivée des invités, ouvre l'adresse sur la TV ou l'ordinateur.
-   Sur l'offre gratuite, le serveur se met en veille après 15 minutes sans activité,
-   et le réveil prend environ une minute.
-2. Clique sur « Ouvrir l'écran principal » : un QR code et un code à 4 lettres s'affichent.
-3. Chaque invité scanne le QR code (ou va sur `/play.html` et tape le code), entre son prénom,
-   choisit son équipe et le son de son buzzer, et autorise le micro.
-4. Clique sur « Lancer la partie ».
+## Lancer en local
+`npm install` puis `npm start` (port 3000). Variable `FAST=1` : timers accélérés pour les tests.
 
-## Le son sur la TV
-
-- Branche l'ordinateur à la TV (HDMI) et, dans les réglages de son de l'ordinateur,
-  choisis le home cinéma comme sortie audio.
-- Sur l'écran principal, choisis la voix de l'animateur dans la liste, puis clique sur « Tester le son ».
-  Les voix proposées dépendent de l'ordinateur et du navigateur.
-- Le bouton « Répéter la question » relit la question à voix haute.
-
-## Bon à savoir
-
-- Si la reconnaissance vocale ne comprend pas la réponse, les autres joueurs votent « C'est bon » ou « C'est faux ».
-  Les boutons ✔ et ✘ de l'écran principal permettent aussi de trancher.
-- La reconnaissance vocale dépend du navigateur (Chrome, Safari et Samsung Internet la gèrent en partie).
-- Les parties sont gardées en mémoire : si le serveur redémarre, la partie en cours est perdue.
-- Un joueur dont le téléphone se met en veille se reconnecte tout seul avec son score.
-- Pour ajouter tes questions, modifie `questions.js` (le format est expliqué en haut du fichier).
-  Vérifie bien tes réponses avant la soirée.
-
-## Tester sur ton ordinateur (facultatif)
-
-    npm install
-    npm start
-
-Puis ouvre http://localhost:3000/host.html
+## Banque de questions (questions.js)
+Culture générale 22 · Indices 12 · Logique 12 · Point Commun 14 · Enchères 5 listes · Photo Zoomée 14.
+Les faits ont été vérifiés sur au moins 2 sources (décembre 2026). Pour ajouter des questions, suivre le format du fichier ; le champ `top` regroupe les questions d'un même sujet pour qu'elles ne tombent pas dans la même partie.
