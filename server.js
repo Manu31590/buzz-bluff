@@ -86,7 +86,7 @@ function next(R) {
   if (G.i >= G.q.length) { G.ph = "end"; G.lock = null; return bc(R); }
   Object.assign(G, { cur: G.q[G.i], ph: "spin", lock: null, heard: "", msg: "", lines: null, done: [], ans: [], found: null, bidder: null, win: null, cl: 1, t: 0 });
   G.rd = G.cur.r; bc(R);
-  later(R, () => begin(R), 1800);
+  later(R, () => begin(R), 1200);
 }
 function begin(R) {
   const G = R.G, c = G.cur;
@@ -121,7 +121,7 @@ function grade(R) {
 function voteNext(R) {
   const G = R.G, i = G.pend.shift();
   if (i === undefined) return score(R);
-  const e = G.ans[i]; G.vi = i; G.ph = "vote"; G.lock = e.id; G.heard = e.txt; G.t = T(10); R.votes = {}; bc(R);
+  const e = G.ans[i]; G.vi = i; G.ph = "vote"; G.lock = e.id; G.heard = e.txt; G.t = T(8); R.votes = {}; bc(R);
 }
 function tally(R) {
   const v = Object.values(R.votes), y = v.reduce((a, b) => a + b, 0), ok = y > v.length - y;
@@ -137,7 +137,7 @@ function score(R) {
   });
   G.lines = lines; G.lock = null; G.ph = "res"; G.msg = lines.length ? "" : "Personne n’a répondu";
   G.win = best ? { n: best.p.n, d: best.d, s: best.p.s, k: best.p.k } : null; if (G.win) R.wz = (R.wz | 0) + 1;
-  bc(R); later(R, () => next(R), 11000);
+  bc(R); const idx = G.i; later(R, () => { if (G.i === idx && G.ph === "res") next(R); }, G.win ? 7000 : 4000);
 }
 function bid(R, id, d) {
   const G = R.G, c = G.cur;
@@ -153,7 +153,7 @@ function endBid(R) {
 function endPerf(R) {
   const G = R.G; G.found = count(G.heard, G.cur.list);
   if (G.found >= G.bid) return bidSettle(R, true);
-  G.ph = "vote"; G.t = T(10); R.votes = {}; bc(R);
+  G.ph = "vote"; G.t = T(8); R.votes = {}; bc(R);
 }
 function bidSettle(R, ok) {
   const G = R.G, P = R.P, p = P[G.bidder]; if (!p) return; const lines = [];
@@ -163,7 +163,7 @@ function bidSettle(R, ok) {
     Object.entries(P).forEach(([k, x]) => { if (k != G.bidder) x.s += 3; });
     lines.push({ n: "Tous les autres joueurs", ok: true, d: 3, txt: "" });
   }
-  G.lines = lines; G.ph = "res"; G.lock = null; bc(R); later(R, () => next(R), 11000);
+  G.lines = lines; G.ph = "res"; G.lock = null; bc(R); const idx = G.i; later(R, () => { if (G.i === idx && G.ph === "res") next(R); }, ok ? 7000 : 5000);
 }
 
 setInterval(() => {
@@ -211,6 +211,7 @@ wss.on("connection", (ws) => {
         const id = String(m.id); buzz(R, id);
         if (G.ph == "ans" && G.lock == id) setTimeout(() => { if (R.G === G && G.ph == "ans" && G.lock == id) endAns(R, Math.random() < 0.5 ? G.cur.a[0] : "aucune idée"); }, 700);
       } else if (m.t == "vbid" && String(m.id)[0] == "v") bid(R, String(m.id), 1);
+      else if (m.t == "rdy" && G.ph == "res" && m.i === G.i) setTimeout(() => { if (R.G === G && G.ph === "res" && G.i === m.i) next(R); }, D(500));
       else if (m.t == "ovr" && G.ph == "vote") { if (G.rd == 5) bidSettle(R, !!m.ok); else { G.ans[G.vi].ok = !!m.ok; voteNext(R); } }
     } else {
       if (m.t == "buzz") buzz(R, ws.id);
