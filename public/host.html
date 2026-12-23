@@ -4,15 +4,15 @@
 <script src="common.js"></script>
 <script>
 let lastSid=0,lastBz=0,lastWz=0,code=sessionStorage.getItem("c")||"",S=null;
-const BASE={1:16,2:10,3:10,4:12,5:5,6:8},EST={1:38,2:50,3:50,4:40,5:58,6:50},LB=["","Culture générale (Buzz Éclair)","Devine en 5 indices","Logique (Compte à rebours)","Le Point Commun","Les Enchères","Photo Zoomée"];function alloc(N){const ks=[1,2,3,4,5,6],r=ks.map(m=>BASE[m]*N/61),f=r.map(Math.floor);let left=N-f.reduce((a,b)=>a+b,0);ks.map((m,i)=>[i,r[i]-f[i]]).sort((a,b)=>b[1]-a[1]).forEach(([i])=>{if(left>0){f[i]++;left--}});const o={};ks.forEach((m,i)=>{const cap=(S&&S.caps&&S.caps[m])||99;o[m]=Math.min(cap,f[i])});return o}
+const BASE={1:16,2:10,3:10,4:12,5:5,6:8},EST={1:33,2:45,3:45,4:35,5:53,6:45},LB=["","Culture générale (Buzz Éclair)","Devine en 5 indices","Logique (Compte à rebours)","Le Point Commun","Les Enchères","Photo Zoomée"];function alloc(N){const ks=[1,2,3,4,5,6],r=ks.map(m=>BASE[m]*N/61),f=r.map(Math.floor);let left=N-f.reduce((a,b)=>a+b,0);ks.map((m,i)=>[i,r[i]-f[i]]).sort((a,b)=>b[1]-a[1]).forEach(([i])=>{if(left>0){f[i]++;left--}});const o={};ks.forEach((m,i)=>{const cap=(S&&S.caps&&S.caps[m])||99;o[m]=Math.min(cap,f[i])});return o}
 let cnt=alloc(30);
 const send=conn(s=>s({t:"host",c:code}),m=>{
  if(m.t=="room"){code=m.c;sessionStorage.setItem("c",code)}
- if(m.t=="state"){S=m.s;if(S.sid!=lastSid){lastSid=S.sid;say(S.say)}if(S.bz!=lastBz){lastBz=S.bz;snd(S.bk)}if(S.wz!=lastWz){lastWz=S.wz;if(S.win&&S.ph=="res"){const wn=S.win.n;festive(S.win.k);rain(S.win);setTimeout(()=>say("Bravo "+wn+" !"),2300)}}render()}});
+ if(m.t=="state"){S=m.s;if(S.ph!="res")clearWin();if(S.sid!=lastSid){lastSid=S.sid;say(S.say)}if(S.bz!=lastBz){lastBz=S.bz;snd(S.bk)}if(S.wz!=lastWz){lastWz=S.wz;if(S.win&&S.ph=="res"){const wn=S.win.n,wi=S.n-1;festive(S.win.k);rain(S.win);setTimeout(()=>say("Bravo "+wn+" !",()=>send({t:"rdy",i:wi})),900)}}render()}});
 let vname="",lastTxt="";try{vname=localStorage.getItem("vx")||""}catch(e){}
 function voices(){try{return speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith("fr"))}catch(e){return[]}}
 try{speechSynthesis.onvoiceschanged=()=>{if(S)render()}}catch(e){}
-function say(t){if(!t)return;lastTxt=t;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="fr-FR";u.rate=.95;const v=voices().find(x=>x.name==vname);if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function say(t,cb){if(!t)return;lastTxt=t;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(cb){u.onend=cb;u.onerror=cb}u.lang="fr-FR";u.rate=.95;const v=voices().find(x=>x.name==vname);if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 function setV(n){vname=n;try{localStorage.setItem("vx",n)}catch(e){}}
 function snd(k){beep(k)}
 function test(){ac=ac||new AudioContext();snd(0);setTimeout(()=>say("Bonsoir ! Le son fonctionne. Que le meilleur gagne."),700)}

@@ -11,7 +11,7 @@ const save=()=>{try{localStorage.setItem("me",JSON.stringify(me))}catch(e){}};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const send=conn(s=>{if(me&&me.n)s({t:"join",...me});render()},m=>{
  if(m.t=="joined"){me.id=m.id;me.k=m.k;save();err=""}
- if(m.t=="state"){voted=m.s.ph=="vote"?voted:0;if(m.s.wz!=lastWz){lastWz=m.s.wz;if(m.s.win&&m.s.ph=="res"){rain(m.s.win);if(me&&m.s.win.n==me.n)try{navigator.vibrate([100,60,100,60,200])}catch(e){}}}st=m.s}
+ if(m.t=="state"){if(m.s.ph!="res")clearWin();voted=m.s.ph=="vote"?voted:0;if(m.s.wz!=lastWz){lastWz=m.s.wz;if(m.s.win&&m.s.ph=="res"){rain(m.s.win);if(me&&m.s.win.n==me.n)try{navigator.vibrate([100,60,100,60,200])}catch(e){}}}st=m.s}
  if(m.t=="err"){err=m.m;if(me)me.n=""}
  render()});
 function join(){const g=i=>document.getElementById(i).value;me={c:g("cd").trim().toUpperCase(),n:g("nm").trim()||"Joueur",tm:+g("tm"),k:+g("sk"),id:me&&me.id};save();st=null;err="";
