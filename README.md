@@ -17,7 +17,7 @@ Les réponses sont notées **à la fin du temps imparti** : tout le monde joue j
 Sur l'écran principal, on choisit **20, 30 ou 40 questions** (répartition automatique entre les styles), puis on peut ajuster le nombre de questions de chaque style (boutons − / +).
 
 ## Fin de chaque manche
-Le gagnant de la manche (le plus gros gain) déclenche une fanfare, son propre son de buzz joué 3 fois et une pluie d'étoiles multicolores avec son score, sur la TV et sur les téléphones. Le tirage est **sans doublon** : une question déjà posée dans la salle ne revient pas tant qu'il en reste d'autres dans la banque du style. Les sujets déjà vus sont évités autant que possible.
+Le gagnant de la manche (le plus gros gain) déclenche une fanfare, son propre son de buzz joué 2 fois et une pluie d'étoiles multicolores avec son score, sur la TV et sur les téléphones. Le tirage est **sans doublon** : une question déjà posée dans la salle ne revient pas tant qu'il en reste d'autres dans la banque du style. Les sujets déjà vus sont évités autant que possible.
 
 ## Joueurs
 10 maximum. Le serveur Render gratuit s'endort après 15 min d'inactivité : ouvrir l'adresse ~3 min avant les invités.
