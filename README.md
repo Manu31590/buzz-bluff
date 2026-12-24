@@ -26,5 +26,8 @@ Le gagnant de la manche (le plus gros gain) déclenche une fanfare, son propre s
 `npm install` puis `npm start` (port 3000). Variable `FAST=1` : timers accélérés pour les tests.
 
 ## Banque de questions (questions.js)
-Culture générale 22 · Indices 12 · Logique 12 · Point Commun 14 · Enchères 5 listes · Photo Zoomée 14.
+Culture générale 34 · Indices 14 · Logique 26 · Point Commun 18 · Enchères 7 listes · Photo Zoomée 30 (129 questions).
 Les faits ont été vérifiés sur au moins 2 sources (décembre 2026). Pour ajouter des questions, suivre le format du fichier ; le champ `top` regroupe les questions d'un même sujet pour qu'elles ne tombent pas dans la même partie.
+
+## Réponse cachée et chrono sonore
+Par défaut, la bonne réponse n'est jamais affichée (ni sur la TV ni sur les téléphones) et la photo zoomée reste partiellement zoomée. Une case à cocher du lobby permet de dévoiler la réponse à la fin de chaque question. Un tic-tac qui s'accélère retentit pendant les chronos (case « Son du chrono »).

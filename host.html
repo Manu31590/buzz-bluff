@@ -1,0 +1,47 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Buzz &amp; Bluff – écran principal</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="style.css"></head>
+<body><div id="app" class="w">Connexion au serveur… (le premier chargement peut durer une minute)</div>
+<script src="common.js"></script>
+<script>
+let showAns=false,tickOn=true,lastTk="",prevPh="",lastSid=0,lastBz=0,lastWz=0,code=sessionStorage.getItem("c")||"",S=null;
+const BASE={1:16,2:10,3:10,4:12,5:5,6:8},EST={1:33,2:45,3:45,4:35,5:53,6:45},LB=["","Culture générale (Buzz Éclair)","Devine en 5 indices","Logique (Compte à rebours)","Le Point Commun","Les Enchères","Photo Zoomée"];function alloc(N){const ks=[1,2,3,4,5,6],r=ks.map(m=>BASE[m]*N/61),f=r.map(Math.floor);let left=N-f.reduce((a,b)=>a+b,0);ks.map((m,i)=>[i,r[i]-f[i]]).sort((a,b)=>b[1]-a[1]).forEach(([i])=>{if(left>0){f[i]++;left--}});const o={};ks.forEach((m,i)=>{const cap=(S&&S.caps&&S.caps[m])||99;o[m]=Math.min(cap,f[i])});return o}
+let cnt=alloc(30);
+const send=conn(s=>s({t:"host",c:code}),m=>{
+ if(m.t=="room"){code=m.c;sessionStorage.setItem("c",code)}
+ if(m.t=="state"){S=m.s;if(S.ph!="res")clearWin();if(S.sid!=lastSid){lastSid=S.sid;say(S.say)}if(S.bz!=lastBz){lastBz=S.bz;snd(S.bk)}tk(S);if(S.wz!=lastWz){lastWz=S.wz;if(S.win&&S.ph=="res"){const wn=S.win.n,wi=S.n-1;festive(S.win.k);rain(S.win);setTimeout(()=>say("Bravo "+wn+" !",()=>send({t:"rdy",i:wi})),900)}}render()}});
+let vname="",lastTxt="";try{vname=localStorage.getItem("vx")||""}catch(e){}
+function voices(){try{return speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith("fr"))}catch(e){return[]}}
+try{speechSynthesis.onvoiceschanged=()=>{if(S)render()}}catch(e){}
+function say(t,cb){if(!t)return;lastTxt=t;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(cb){u.onend=cb;u.onerror=cb}u.lang="fr-FR";u.rate=.95;const v=voices().find(x=>x.name==vname);if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function setV(n){vname=n;try{localStorage.setItem("vx",n)}catch(e){}}
+function snd(k){beep(k)}
+function test(){ac=ac||new AudioContext();snd(0);setTimeout(()=>say("Bonsoir ! Le son fonctionne. Que le meilleur gagne."),700)}
+function tk(s){const was=prevPh;prevPh=s.ph;
+ if(!tickOn)return;
+ if((was=="q"||was=="perf")&&(s.ph=="vote"||s.ph=="res")){blip(170,.22,.6);return}
+ if(!["q","ans","bid","perf"].includes(s.ph))return;
+ if(s.ph=="q"&&s.zel<3)return;
+ const k=s.n+s.ph+s.t;if(k===lastTk)return;lastTk=k;const t=s.t;
+ if(t>10)blip(900,.04,.04);else if(t>5)blip(1000,.08,.05);else if(t>3){blip(1100,.12,.05);blip(1100,.12,.05,.5)}else if(t>0){blip(1500,.18,.06);blip(1500,.18,.06,.33);blip(1500,.18,.06,.66)}}
+function go(){ac=ac||new AudioContext();send({t:"start",counts:cnt,showAns})}
+function cn(m,d){const cap=(S&&S.caps&&S.caps[m])||99;cnt[m]=Math.max(0,Math.min(cap,cnt[m]+d));render()}
+function pre(N){cnt=alloc(N);render()}
+function render(){const tot=Object.values(cnt).reduce((a,b)=>a+b,0),est=Object.keys(cnt).reduce((a,m)=>a+cnt[m]*EST[m],0);const s=S,A=document.getElementById("app"),virt=s.sc.filter(x=>x.p[0]=="v");let h="";
+ if(s.ph=="lobby"){const u=location.origin+"/play.html?c="+s.c;
+  h=`<div class="big">🎉 Buzz &amp; Bluff</div><p>Scanne le QR code avec ton téléphone pour jouer</p><img class="qr" src="/qr.png?text=${encodeURIComponent(u)}" alt="QR code pour rejoindre la partie"><p class="mut">ou va sur ${esc(location.host)}/play.html avec le code</p><div class="code">${esc(s.c)}</div><p class="mut">${s.sc.filter(x=>x.p[0]!="v").length} / 10 joueurs</p>`+board(s.sc)
+  +`<p>Combien de questions ? (puis ajuste par style si tu veux)</p><p><button class="g sm" onclick="pre(20)">20 questions</button> <button class="g sm" onclick="pre(30)">30 questions</button> <button class="g sm" onclick="pre(40)">40 questions</button></p>`+[1,2,3,4,5,6].map(m=>`<div class="row"><span>${LB[m]}</span><span><button class="g sm" onclick="cn(${m},-1)">−</button> <b>${cnt[m]}</b> / ${(s.caps||{})[m]||"?"} <button class="g sm" onclick="cn(${m},1)">+</button></span></div>`).join("")+`<label class="check"><input type="checkbox" ${tickOn?"checked":""} onchange="tickOn=this.checked"> Son du chrono (tic-tac qui s’accélère)</label><label class="check"><input type="checkbox" ${showAns?"checked":""} onchange="showAns=this.checked"> Dévoiler la bonne réponse à la fin de chaque question</label>`+`<p class="mut">≈ ${Math.round(est/60)} min · ${tot} questions · sans doublon</p>`
+  +`<p><select onchange="setV(this.value)" aria-label="Voix de l’animateur">${voices().map(v=>`<option ${v.name==vname?"selected":""}>${esc(v.name)}</option>`).join("")||"<option>Voix par défaut</option>"}</select> <button class="g" onclick="test()">🔊 Tester le son</button></p><button onclick="go()">▶ Lancer la partie</button><button class="g" onclick="send({t:'virt'})">Ajouter 3 joueurs test</button>`}
+ else if(s.ph=="spin")h=`<div class="big">🎡</div><div class="tag">${RN[s.rd]}</div><div class="big">${esc(s.th)}</div>`;
+ else if(s.ph=="end")h=`<div class="big">🏆 Fin de partie</div>`+board(s.sc)+`<button onclick="go()">Rejouer</button>`;
+ else if(s.rd==5&&(s.ph=="bid"||s.ph=="perf")){h=head(s)+`<div class="big">${esc(s.q)}</div>`;
+  if(s.ph=="bid")h+=`<div class="big gold">🔨 ${s.bidder?"Mise : "+s.bid+" par "+esc(s.bidder):"Qui peut en citer "+(s.bid+1)+" ou plus ?"}</div><div class="big">⏱ ${s.t} s</div><p class="mut">Sur vos téléphones : surenchérissez avec +1 ou +3 !</p>`+virt.filter(x=>x.p!=null).map(x=>`<button class="g" onclick="send({t:'vbid',id:'${x.p}'})">Miser (${esc(x.n)})</button>`).join("");
+  else h+=`<div class="big">🎤 ${esc(s.who)} doit en citer ${s.bid} !</div><div class="big gold">⏱ ${s.t} s</div>`;
+  h+=board(s.sc)}
+ else{h=s.rd==5?head(s)+`<div class="big">${esc(s.q)}</div>`:body(s);
+  if(s.ph=="q"){h+=`<div class="big gold">⏱ ${s.t} s${s.rd==2?", "+s.pts+" points en ce moment":""}</div><p class="mut">Les réponses seront notées à la fin du temps.</p>`+(s.dn.length?`<p>✅ ${s.dn.map(esc).join(" · ")}</p>`:"")+virt.filter(x=>!s.bl.includes(x.p)).map(x=>`<button class="g" onclick="send({t:'vbuzz',id:'${x.p}'})">Buzz ${esc(x.n)}</button>`).join("")+`<button class="g" onclick="say(lastTxt)">🔁 Répéter</button>`}
+  if(s.ph=="ans")h+=`<div class="big">🎤 ${esc(s.who)} répond… ${s.t} s</div>`;
+  if(s.ph=="vote")h+=`<div class="big">🗳️ Les joueurs votent (${s.t} s)</div><p>${esc(s.who)} a dit : « ${esc(s.heard)||"…"} »${s.key?"<br>"+(s.rd==5?esc(s.key):"Réponse attendue : <b>"+esc(s.key)+"</b>"):""}</p><button class="g" onclick="send({t:'ovr',ok:1})">✔ Bonne réponse</button><button class="g" onclick="send({t:'ovr',ok:0})">✘ Mauvaise réponse</button>`;
+  if(s.ph=="res")h+=`<div class="big">${esc(s.msg)||"Résultats"}</div>`+lines(s)+(s.key&&s.rd!=5?`<p>Réponse : <b>${esc(s.key)}</b></p>`:"");
+  h+=board(s.sc)}
+ A.innerHTML=h}
+</script></body></html>

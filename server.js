@@ -38,7 +38,7 @@ const topPts = (G) => (G.rd == 2 || G.rd == 6 ? [5, 4, 3, 2, 1][(G.cl || 1) - 1]
 function S(R) {
   const G = R.G, P = R.P, c = G.cur || { a: [""] }, ph = G.ph;
   let key = "";
-  if (ph == "vote" || ph == "res") key = G.rd == 5 ? (G.found != null ? G.found + " élément(s) reconnu(s) pour " + G.bid + " annoncés" : "") : c.a[0];
+  if (ph == "vote" || ph == "res") key = G.rd == 5 ? (G.found != null ? G.found + " élément(s) reconnu(s) pour " + G.bid + " annoncés" : "") : (R.showAns ? c.a[0] : "");
   return {
     c: R.c, ph, rd: G.rd, th: c.th, q: c.q, cl: c.cl ? c.cl.slice(0, G.cl || 1) : null, ws: c.ws || null, t: G.t,
     pts: G.rd && G.rd != 5 ? topPts(G) : 0, lock: G.lock, who: G.lock && P[G.lock] ? P[G.lock].n : "", heard: G.heard,
@@ -47,6 +47,7 @@ function S(R) {
     em: c.em, ox: G.fx && G.fx[0], oy: G.fx && G.fx[1], zel: G.el | 0, zdur: MODES[G.rd] && MODES[G.rd].dur ? T(MODES[G.rd].dur) : 0,
     caps: Object.fromEntries(Object.keys(MODES).map((m) => [m, MODES[m].bank.length])),
     win: G.win || null, wz: R.wz | 0,
+    sa: !!R.showAns,
     sid: R.sid, say: G.say || "", bz: R.bz, bk: G.bk | 0,
     sc: Object.entries(P).map(([k, x]) => ({ p: k, n: x.n, t: x.t, s: x.s, on: !!(x.ws || x.v) })),
   };
@@ -63,7 +64,8 @@ const DEF = { 1: 16, 2: 10, 3: 10, 4: 12, 5: 5, 6: 8 }, ORDER = [5, 1, 3, 2, 6, 
 const keyOf = (x) => [x.th, x.q, x.cl ? x.cl[0] : "", x.ws ? x.ws.join(",") : "", x.start || "", x.em || ""].join("|");
 const topOf = (x) => x.top || keyOf(x);
 const shuffle = (a) => a.slice().sort(() => Math.random() - 0.5);
-function start(R, counts) {
+function start(R, counts, showAns) {
+  R.showAns = !!showAns;
   const cn = {}; let tot = 0;
   Object.keys(MODES).forEach((m) => { const n = Math.max(0, Math.min(MODES[m].bank.length, parseInt(counts && counts[m], 10) || 0)); cn[m] = n; tot += n; });
   if (!tot) Object.keys(MODES).forEach((m) => (cn[m] = Math.min(MODES[m].bank.length, DEF[m])));
@@ -205,7 +207,7 @@ wss.on("connection", (ws) => {
     const R = ws.R; if (!R) return; R.last = Date.now();
     const G = R.G;
     if (ws.role == "host") {
-      if (m.t == "start") start(R, m.counts);
+      if (m.t == "start") start(R, m.counts, m.showAns);
       else if (m.t == "virt") { [["Léa", 1], ["Marc", 2], ["Sam", 3]].forEach((x, i) => (R.P["v" + i] = { n: x[0], t: x[1], k: i, s: 0, v: 1 })); bc(R); }
       else if (m.t == "vbuzz" && String(m.id)[0] == "v") {
         const id = String(m.id); buzz(R, id);
